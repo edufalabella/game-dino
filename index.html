@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="stylesheet" href="style.css">
+    <title>Dino Runner</title>
+</head>
+<body>
+
+    <!-- ====== HUD ====== -->
+    <div class="hud" id="hud">
+        <div class="hud-block hud-score">
+            <span class="hud-label">PONTOS</span>
+            <span id="score">0</span>
+        </div>
+        <div class="hud-block hud-hs">
+            <span class="hud-label">🏆 RECORDE</span>
+            <span id="highscore">0</span>
+        </div>
+        <div class="hud-block hud-lives">
+            <span class="hud-label">VIDAS</span>
+            <div id="lives-icons"></div>
+        </div>
+        <div class="hud-block hud-combo">
+            <span class="hud-label">COMBO</span>
+            <span id="combo-display">x1</span>
+        </div>
+        <div class="hud-block hud-speed">
+            <span class="hud-label">⚡ VEL.</span>
+            <span id="speed-level">1</span>
+        </div>
+    </div>
+
+    <!-- ====== TOAST ====== -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- ====== TOUCH BUTTONS ====== -->
+    <button class="touch-btn touch-jump"  id="touch-jump"  aria-label="Pular">▲</button>
+    <button class="touch-btn touch-pause" id="touch-pause" aria-label="Pausar">⏸</button>
+
+    <!-- ====== PAUSA ====== -->
+    <div class="overlay-screen" id="pause-screen" style="display:none;">
+        <div class="pause-card">
+            <div class="pause-icon">⏸</div>
+            <h2 class="pause-title">PAUSADO</h2>
+            <div class="pause-divider"></div>
+            <p class="pause-hint">Pressione <kbd>P</kbd> para continuar</p>
+            <p class="pause-hint2">Pressione <kbd>ESPAÇO</kbd> para pular</p>
+        </div>
+    </div>
+
+    <!-- ====== CENÁRIO — parallax engine ====== -->
+    <div id="scene-wrap">
+        <!-- Camada 0: céu + astros + montanhas + nuvens (canvas) -->
+        <canvas id="scene-bg"></canvas>
+        <!-- Camada 1: chão + trilha (canvas) -->
+        <canvas id="scene-ground"></canvas>
+        <!-- Camada 2: sprites (dino, cactos, power-ups) -->
+        <div id="background">
+            <div class="dino" id="dino"></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         TELA INICIAL — FULL SCREEN
+
+         Desktop/Tablet (≥600px):
+         ┌──────────────┬───────────────────────┐
+         │  ss-left-col │  ss-panel             │
+         │  ┌─────────┐ │  ┌─────────────────┐ │
+         │  │ ss-hero │ │  │ tabs            │ │
+         │  ├─────────┤ │  ├─────────────────┤ │
+         │  │ ss-mid  │ │  │ tab content     │ │
+         │  └─────────┘ │  └─────────────────┘ │
+         └──────────────┴───────────────────────┘
+
+         Mobile (<600px):
+         ┌────────────────────────┐
+         │        ss-hero         │
+         ├────────────────────────┤
+         │        ss-mid          │
+         ├────────────────────────┤
+         │        ss-panel        │
+         └────────────────────────┘
+    ═══════════════════════════════════════ -->
+    <div class="start-screen" id="start-screen">
+
+        <!-- COLUNA ESQUERDA (hero + mid juntos em ≥600px) -->
+        <div class="ss-left-col">
+
+            <!-- Área A: Título + mascote -->
+            <div class="ss-hero">
+                <div class="ss-dino-wrap">
+                    <span class="ss-dino-emoji">🦕</span>
+                </div>
+                <h1 class="ss-title">DINO<br>RUNNER</h1>
+                <div class="ss-version">v2.0</div>
+            </div>
+
+            <!-- Área B: Skins + CTA -->
+            <div class="ss-mid">
+                <div class="ss-skin-label">▸ ESCOLHA SEU DINO</div>
+                <div class="skin-options" id="skin-options"></div>
+                <div class="ss-cta blink-text">▶ TOQUE OU PRESSIONE ESPAÇO</div>
+                <div class="controls-row">
+                    <span class="ctrl-badge">ESPAÇO</span><span class="ctrl-desc">Pular</span>
+                    <span class="ctrl-badge">P</span><span class="ctrl-desc">Pausar</span>
+                </div>
+            </div>
+
+        </div><!-- /ss-left-col -->
+
+        <!-- COLUNA DIREITA: painel de tabs -->
+        <div class="ss-panel">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="leaderboard">🏆 PLACAR</button>
+                <button class="tab-btn" data-tab="missions">📋 MISSÕES</button>
+                <button class="tab-btn" data-tab="achievements">🎖️ TROFÉUS</button>
+            </div>
+            <div class="tab-body">
+                <div class="tab-panel active" id="tab-leaderboard">
+                    <div id="leaderboard-start"></div>
+                </div>
+                <div class="tab-panel" id="tab-missions">
+                    <div id="missions-start"></div>
+                </div>
+                <div class="tab-panel" id="tab-achievements">
+                    <div id="achievements-start"></div>
+                </div>
+            </div>
+        </div><!-- /ss-panel -->
+
+    </div><!-- /start-screen -->
+
+    <!-- ====== MODAL SALVAR NOME ====== -->
+    <div class="overlay-screen modal-overlay" id="name-modal" style="display:none;">
+        <div class="modal-card">
+            <div class="modal-trophy">🏆</div>
+            <h2 class="modal-title">NOVO RECORDE!</h2>
+            <p class="modal-sub">Você entrou para o top 5!</p>
+            <p class="modal-sub2">Digite seu nome:</p>
+            <input class="name-input" id="player-name-input" maxlength="12" placeholder="SEU NOME" autofocus />
+            <button class="pixel-btn" id="save-score-btn">✔ SALVAR</button>
+        </div>
+    </div>
+
+    <script src="scene.js"></script>
+    <script src="script.js"></script>
+    <script>
+        /* ── Tab switching ── */
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        /* ── Touch: jump button ── */
+        document.getElementById('touch-jump').addEventListener('touchstart', e => {
+            e.preventDefault();
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', keyCode: 32 }));
+        }, { passive: false });
+
+        /* ── Touch: pause button ── */
+        document.getElementById('touch-pause').addEventListener('touchstart', e => {
+            e.preventDefault();
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }));
+        }, { passive: false });
+
+        /* ── Tap start screen to begin (outside interactive elements) ── */
+        document.getElementById('start-screen').addEventListener('touchend', e => {
+            if (e.target.closest('.skin-btn, .tab-btn, .tab-panel')) return;
+            document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', keyCode: 32 }));
+        }, { passive: true });
+    </script>
+</body>
+</html>
